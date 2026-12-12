@@ -5,6 +5,7 @@ import type {
   ClinicalRecordRow,
   MaterialRow,
   MedicalFormRow,
+  ObraSocialRow,
   PaymentRow,
   UserRow,
   WhatsAppMessageRow,
@@ -167,6 +168,53 @@ export function listWhatsAppMessagesOfPatient(
       `SELECT * FROM whatsapp_messages WHERE patient_id = ? ORDER BY scheduled_for DESC`
     )
     .all(patientId) as WhatsAppMessageRow[];
+}
+
+// ---------- OBRAS SOCIALES ----------
+
+export function listObrasSocialesOf(psicologoId: string): ObraSocialRow[] {
+  return getDb()
+    .prepare(
+      `SELECT * FROM obras_sociales WHERE psicologo_id = ? ORDER BY nombre ASC`
+    )
+    .all(psicologoId) as ObraSocialRow[];
+}
+
+export function getObraSocialById(id: string): ObraSocialRow | undefined {
+  return getDb().prepare(`SELECT * FROM obras_sociales WHERE id = ?`).get(id) as
+    | ObraSocialRow
+    | undefined;
+}
+
+/**
+ * Pagos de pacientes que facturan directo a una obra social (no particular),
+ * para la pantalla de "Facturación a obras sociales". Incluye el nombre del
+ * paciente, su número de afiliado y el nombre de la obra social.
+ */
+export function listPagosObraSocialOf(
+  psicologoId: string
+): (PaymentRow & {
+  patient_name: string;
+  obra_social_numero_afiliado: string | null;
+  obra_social_nombre: string | null;
+  obra_social_campos: string | null;
+})[] {
+  return getDb()
+    .prepare(
+      `SELECT p.*, u.name as patient_name, u.obra_social_numero_afiliado,
+              os.nombre as obra_social_nombre, os.campos as obra_social_campos
+       FROM payments p
+       JOIN users u ON u.id = p.patient_id
+       LEFT JOIN obras_sociales os ON os.id = u.obra_social_id
+       WHERE u.psicologo_id = ? AND u.modalidad_cobro = 'OBRA_SOCIAL_DIRECTO'
+       ORDER BY p.due_date DESC`
+    )
+    .all(psicologoId) as (PaymentRow & {
+    patient_name: string;
+    obra_social_numero_afiliado: string | null;
+    obra_social_nombre: string | null;
+    obra_social_campos: string | null;
+  })[];
 }
 
 export function countPendingWhatsApp(psicologoId: string): number {

@@ -3,6 +3,8 @@ import QRCode from "qrcode";
 import { getSession } from "@/lib/auth";
 import { getPaymentById } from "@/lib/payments";
 import { getDb } from "@/lib/db";
+import { getUserById } from "@/lib/data";
+import { parseObraSocialDatos } from "@/lib/obraSocial";
 import type { AppointmentRow } from "@/lib/types";
 
 export default async function ComprobantePage({
@@ -31,6 +33,12 @@ export default async function ComprobantePage({
     margin: 1,
     color: { dark: "#1f3b38", light: "#ffffff" },
   });
+
+  const paciente = getUserById(session!.userId);
+  const psicologo = paciente?.psicologo_id ? getUserById(paciente.psicologo_id) : undefined;
+  const datosObraSocial = parseObraSocialDatos(payment.obra_social_datos);
+  const tieneDatosReintegro =
+    psicologo?.matricula || psicologo?.cuit || paciente?.obra_social_numero_afiliado;
 
   return (
     <div className="space-y-6 max-w-md">
@@ -105,6 +113,50 @@ export default async function ComprobantePage({
           </div>
         </dl>
       </div>
+
+      {tieneDatosReintegro && (
+        <div className="card">
+          <h2 className="font-semibold text-gray-900 mb-3">
+            Datos para pedir el reintegro
+          </h2>
+          <dl className="text-sm space-y-1">
+            {psicologo?.name && (
+              <div className="flex justify-between border-t border-gray-50 pt-2">
+                <dt className="text-gray-500">Profesional</dt>
+                <dd className="font-medium">{psicologo.name}</dd>
+              </div>
+            )}
+            {psicologo?.matricula && (
+              <div className="flex justify-between border-t border-gray-50 pt-2">
+                <dt className="text-gray-500">Matrícula</dt>
+                <dd>{psicologo.matricula}</dd>
+              </div>
+            )}
+            {psicologo?.cuit && (
+              <div className="flex justify-between border-t border-gray-50 pt-2">
+                <dt className="text-gray-500">CUIT</dt>
+                <dd>{psicologo.cuit}</dd>
+              </div>
+            )}
+            {paciente?.obra_social_numero_afiliado && (
+              <div className="flex justify-between border-t border-gray-50 pt-2">
+                <dt className="text-gray-500">N° de afiliado</dt>
+                <dd>{paciente.obra_social_numero_afiliado}</dd>
+              </div>
+            )}
+            {Object.entries(datosObraSocial).map(([key, value]) => (
+              <div key={key} className="flex justify-between border-t border-gray-50 pt-2">
+                <dt className="text-gray-500">{key}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-gray-400 mt-3">
+            Presentá este comprobante junto con estos datos ante tu obra social
+            para pedir el reintegro.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

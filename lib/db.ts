@@ -71,6 +71,36 @@ function runMigrations(db: Database.Database) {
       column: "checked_in_at",
       ddl: `ALTER TABLE payments ADD COLUMN checked_in_at TEXT`,
     },
+    {
+      table: "payments",
+      column: "obra_social_datos",
+      ddl: `ALTER TABLE payments ADD COLUMN obra_social_datos TEXT`,
+    },
+    {
+      table: "users",
+      column: "obra_social_id",
+      ddl: `ALTER TABLE users ADD COLUMN obra_social_id TEXT REFERENCES obras_sociales(id)`,
+    },
+    {
+      table: "users",
+      column: "obra_social_numero_afiliado",
+      ddl: `ALTER TABLE users ADD COLUMN obra_social_numero_afiliado TEXT`,
+    },
+    {
+      table: "users",
+      column: "modalidad_cobro",
+      ddl: `ALTER TABLE users ADD COLUMN modalidad_cobro TEXT NOT NULL DEFAULT 'PARTICULAR'`,
+    },
+    {
+      table: "users",
+      column: "matricula",
+      ddl: `ALTER TABLE users ADD COLUMN matricula TEXT`,
+    },
+    {
+      table: "users",
+      column: "cuit",
+      ddl: `ALTER TABLE users ADD COLUMN cuit TEXT`,
+    },
   ];
 
   for (const m of migrations) {

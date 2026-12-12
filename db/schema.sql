@@ -9,6 +9,24 @@ CREATE TABLE IF NOT EXISTS users (
   phone TEXT,
   role TEXT NOT NULL CHECK (role IN ('PSICOLOGO','PACIENTE')),
   psicologo_id TEXT REFERENCES users(id),
+  -- Datos de obra social del paciente (nulos si no aplica)
+  obra_social_id TEXT REFERENCES obras_sociales(id),
+  obra_social_numero_afiliado TEXT,
+  modalidad_cobro TEXT NOT NULL DEFAULT 'PARTICULAR' CHECK (modalidad_cobro IN ('PARTICULAR','OBRA_SOCIAL_DIRECTO')),
+  -- Datos profesionales del psicólogo, para recibos (nulos si no aplica)
+  matricula TEXT,
+  cuit TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Catálogo de obras sociales que maneja cada psicólogo, con los campos
+-- extra que cada una pide para facturar (ej: OSDE pide un código/token por
+-- sesión). "campos" es un JSON: [{"key":"token","label":"Token / código de autorización"}]
+CREATE TABLE IF NOT EXISTS obras_sociales (
+  id TEXT PRIMARY KEY,
+  psicologo_id TEXT NOT NULL REFERENCES users(id),
+  nombre TEXT NOT NULL,
+  campos TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -39,6 +57,7 @@ CREATE TABLE IF NOT EXISTS payments (
   verification_code TEXT UNIQUE,
   checked_in INTEGER NOT NULL DEFAULT 0,
   checked_in_at TEXT,
+  obra_social_datos TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -110,3 +129,5 @@ CREATE INDEX IF NOT EXISTS idx_whatsapp_patient ON whatsapp_messages(patient_id)
 CREATE INDEX IF NOT EXISTS idx_whatsapp_status ON whatsapp_messages(status, scheduled_for);
 CREATE INDEX IF NOT EXISTS idx_users_psicologo ON users(psicologo_id);
 CREATE INDEX IF NOT EXISTS idx_payments_verification_code ON payments(verification_code);
+CREATE INDEX IF NOT EXISTS idx_obras_sociales_psicologo ON obras_sociales(psicologo_id);
+CREATE INDEX IF NOT EXISTS idx_users_obra_social ON users(obra_social_id);

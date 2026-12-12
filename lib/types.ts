@@ -36,6 +36,8 @@ export type EstadoMensajeWhatsApp =
   | "FALLIDO"
   | "CANCELADO";
 
+export type ModalidadCobro = "PARTICULAR" | "OBRA_SOCIAL_DIRECTO";
+
 export interface UserRow {
   id: string;
   email: string;
@@ -44,6 +46,24 @@ export interface UserRow {
   phone: string | null;
   role: Role;
   psicologo_id: string | null;
+  obra_social_id: string | null;
+  obra_social_numero_afiliado: string | null;
+  modalidad_cobro: ModalidadCobro;
+  matricula: string | null;
+  cuit: string | null;
+  created_at: string;
+}
+
+export interface CampoObraSocial {
+  key: string;
+  label: string;
+}
+
+export interface ObraSocialRow {
+  id: string;
+  psicologo_id: string;
+  nombre: string;
+  campos: string; // JSON de CampoObraSocial[]
   created_at: string;
 }
 
@@ -74,6 +94,7 @@ export interface PaymentRow {
   verification_code: string | null;
   checked_in: number;
   checked_in_at: string | null;
+  obra_social_datos: string | null; // JSON Record<string,string> con los campos de la obra social de ese paciente
   created_at: string;
 }
 

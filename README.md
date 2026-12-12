@@ -24,6 +24,16 @@ Prototipo **funcional y ejecutable** de una agenda SaaS para psicólogos, con:
     (`/psicologo/ingreso`) para escanear ese QR con la cámara o escribir el
     código a mano y confirmar que puede entrar. Así nadie accede a la sesión
     (virtual o presencial) sin que el pago esté confirmado.
+- 🏥 **Obras sociales**: cada psicólogo arma su propio catálogo de obras
+  sociales (`/psicologo/obras-sociales`) con los datos extra que cada una
+  pide por sesión (por ejemplo, un token de autorización para OSDE — cada
+  obra social puede pedir cosas distintas, vos definís los campos). Por
+  paciente se elige si es **particular** (el comprobante ya le muestra los
+  datos de matrícula/CUIT del profesional para que pida el reintegro él
+  mismo) o si el psicólogo **factura directo a la obra social** (ahí carga
+  por sesión el dato que esa obra social pida, y una pantalla de
+  **Facturación a obras sociales** (`/psicologo/facturacion`) junta todo
+  agrupado por obra social y mes para armar la planilla).
 
 ## ⚠️ Qué es real y qué está simulado
 
@@ -36,6 +46,7 @@ Esto es un **prototipo para validar el flujo completo**, no un servicio en produ
 | Lógica de automatización (qué mensaje se programa, cuándo, a quién) | **100% funcional** |
 | Links de videollamada (Jitsi Meet) | **100% funcional y real** — funcionan de verdad, sin cuenta ni credenciales |
 | Código QR del comprobante y Control de ingreso (cámara o código manual) | **100% funcional y real** |
+| Catálogo de obras sociales, datos de paciente y planilla de facturación por obra social | **100% funcional y persistente** |
 | Envío real del mensaje de WhatsApp | **Simulado** — se registra en la base de datos como "enviado", pero no sale un WhatsApp real a ningún teléfono |
 | Cobro de pagos real (tarjeta, Mercado Pago, etc.) | **Simulado** — el link de pago abre una página interna donde el paciente confirma el pago con un botón; no se mueve dinero real |
 
@@ -81,13 +92,17 @@ del tiempo:
   que se mandó por WhatsApp (lo ves en el panel WhatsApp) para probar el
   checkout simulado.
 - **Lucía** (`lucia@demo.com`) tiene un turno **virtual ya pagado**: su
-  perfil de paciente ya muestra el link de la videollamada.
+  perfil de paciente ya muestra el link de la videollamada. También tiene
+  obra social (OSDE) cargada aunque es particular, así que su comprobante
+  muestra los datos para pedir el reintegro.
 - **Martín** (`martin@demo.com`) tiene un turno **presencial ya pagado, sin
   check-in**: la consola de `npm run db:seed` imprime un código de 6
   caracteres — entrá como psicólogo a **Control de ingreso**
   (`/psicologo/ingreso`) y escribilo (o mostrá el QR de
   `/paciente/comprobante/...` en otra pestaña/celular y escanealo con la
-  cámara) para ver el flujo completo.
+  cámara) para ver el flujo completo. Martín además factura directo a OSDE
+  con un token ya cargado — entrá como psicólogo a **Facturación a obras
+  sociales** (`/psicologo/facturacion`) para verlo.
 
 ## Estructura del proyecto
 

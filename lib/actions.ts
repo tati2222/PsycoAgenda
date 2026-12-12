@@ -11,6 +11,7 @@ import {
   verifyPassword,
 } from "./auth";
 import { getUserByEmail, getUserById } from "./data";
+import { slugifyKey, parseCampos } from "./obraSocial";
 import {
   onActivityAssigned,
   onAppointmentCreated,
@@ -28,6 +29,7 @@ import type {
   AppointmentRow,
   MaterialRow,
   Modalidad,
+  ModalidadCobro,
   PaymentRow,
 } from "./types";
 
@@ -227,12 +229,38 @@ export async function createPaymentAction(formData: FormData) {
     return { error: "Completá paciente, monto y fecha de vencimiento." };
   }
 
+  // Si el paciente factura directo a una obra social, el formulario manda
+  // un campo por cada "campo" que esa obra social tiene configurado
+  // (ej: "campo_token"). Los juntamos en un JSON para guardar en el pago.
+  const patient = getUserById(patientId);
+  let obraSocialDatos: string | null = null;
+  if (patient?.modalidad_cobro === "OBRA_SOCIAL_DIRECTO" && patient.obra_social_id) {
+    const obraSocial = getDb()
+      .prepare(`SELECT campos FROM obras_sociales WHERE id = ?`)
+      .get(patient.obra_social_id) as { campos: string } | undefined;
+    const campos = parseCampos(obraSocial?.campos);
+    const datos: Record<string, string> = {};
+    for (const campo of campos) {
+      const value = String(formData.get(`campo_${campo.key}`) || "").trim();
+      if (value) datos[campo.key] = value;
+    }
+    if (Object.keys(datos).length > 0) obraSocialDatos = JSON.stringify(datos);
+  }
+
   const db = getDb();
   const id = newId("pay_");
   db.prepare(
-    `INSERT INTO payments (id, patient_id, appointment_id, amount, status, due_date, created_at)
-     VALUES (?, ?, ?, ?, 'PENDIENTE', ?, ?)`
-  ).run(id, patientId, appointmentId, amount, new Date(dueDate).toISOString(), nowIso());
+    `INSERT INTO payments (id, patient_id, appointment_id, amount, status, due_date, obra_social_datos, created_at)
+     VALUES (?, ?, ?, ?, 'PENDIENTE', ?, ?, ?)`
+  ).run(
+    id,
+    patientId,
+    appointmentId,
+    amount,
+    new Date(dueDate).toISOString(),
+    obraSocialDatos,
+    nowIso()
+  );
 
   const payment = db.prepare(`SELECT * FROM payments WHERE id = ?`).get(id) as PaymentRow;
   onPaymentCreated(payment);
@@ -240,6 +268,19 @@ export async function createPaymentAction(formData: FormData) {
   revalidatePath("/psicologo/pacientes");
   revalidatePath("/psicologo/dashboard");
   revalidatePath("/psicologo/whatsapp");
+  revalidatePath("/psicologo/facturacion");
+  return { success: true };
+}
+
+export async function updatePaymentObraSocialDatosAction(
+  paymentId: string,
+  datos: Record<string, string>
+) {
+  await requireRole("PSICOLOGO");
+  getDb()
+    .prepare(`UPDATE payments SET obra_social_datos = ? WHERE id = ?`)
+    .run(JSON.stringify(datos), paymentId);
+  revalidatePath("/psicologo/facturacion");
   return { success: true };
 }
 
@@ -522,6 +563,115 @@ export async function upsertMedicalFormAction(formData: FormData) {
   }
 
   revalidatePath("/psicologo/pacientes");
+  return { success: true };
+}
+
+// ---------- OBRAS SOCIALES ----------
+
+export async function createObraSocialAction(formData: FormData) {
+  const session = await requireRole("PSICOLOGO");
+
+  const nombre = String(formData.get("nombre") || "").trim();
+  // Una etiqueta de campo por línea, ej: "Token / código de autorización"
+  const camposRaw = String(formData.get("campos") || "");
+  const labels = camposRaw
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (!nombre) {
+    return { error: "Ponele un nombre a la obra social." };
+  }
+
+  const usedKeys = new Set<string>();
+  const campos = labels.map((label) => {
+    let key = slugifyKey(label);
+    let i = 2;
+    while (usedKeys.has(key)) {
+      key = `${slugifyKey(label)}_${i++}`;
+    }
+    usedKeys.add(key);
+    return { key, label };
+  });
+
+  const db = getDb();
+  const id = newId("os_");
+  db.prepare(
+    `INSERT INTO obras_sociales (id, psicologo_id, nombre, campos, created_at)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run(id, session.userId, nombre, JSON.stringify(campos), nowIso());
+
+  revalidatePath("/psicologo/obras-sociales");
+  revalidatePath("/psicologo/pacientes");
+  return { success: true };
+}
+
+export async function deleteObraSocialAction(obraSocialId: string) {
+  const session = await requireRole("PSICOLOGO");
+  const db = getDb();
+  const os = db
+    .prepare(`SELECT id FROM obras_sociales WHERE id = ? AND psicologo_id = ?`)
+    .get(obraSocialId, session.userId);
+  if (!os) return { error: "No encontrada." };
+
+  // Los pacientes que la tenían cargada quedan sin obra social asignada,
+  // no se borra nada de ellos.
+  db.prepare(`UPDATE users SET obra_social_id = NULL WHERE obra_social_id = ?`).run(
+    obraSocialId
+  );
+  db.prepare(`DELETE FROM obras_sociales WHERE id = ?`).run(obraSocialId);
+
+  revalidatePath("/psicologo/obras-sociales");
+  revalidatePath("/psicologo/pacientes");
+  return { success: true };
+}
+
+export async function updatePatientObraSocialAction(formData: FormData) {
+  const session = await requireRole("PSICOLOGO");
+
+  const patientId = String(formData.get("patientId") || "");
+  const obraSocialId = String(formData.get("obraSocialId") || "") || null;
+  const numeroAfiliado =
+    String(formData.get("numeroAfiliado") || "").trim() || null;
+  const modalidadCobro = (
+    String(formData.get("modalidadCobro") || "PARTICULAR") ===
+    "OBRA_SOCIAL_DIRECTO"
+      ? "OBRA_SOCIAL_DIRECTO"
+      : "PARTICULAR"
+  ) as ModalidadCobro;
+
+  const patient = getUserById(patientId);
+  if (!patient || patient.psicologo_id !== session.userId) {
+    return { error: "No autorizado." };
+  }
+
+  getDb()
+    .prepare(
+      `UPDATE users SET obra_social_id = ?, obra_social_numero_afiliado = ?, modalidad_cobro = ?
+       WHERE id = ?`
+    )
+    .run(obraSocialId, numeroAfiliado, modalidadCobro, patientId);
+
+  revalidatePath("/psicologo/pacientes");
+  revalidatePath("/psicologo/facturacion");
+  return { success: true };
+}
+
+// ---------- PERFIL PROFESIONAL (datos para recibos) ----------
+
+export async function updateProfesionalProfileAction(formData: FormData) {
+  const session = await requireRole("PSICOLOGO");
+
+  const matricula = String(formData.get("matricula") || "").trim() || null;
+  const cuit = String(formData.get("cuit") || "").trim() || null;
+  const phone = String(formData.get("phone") || "").trim() || null;
+
+  getDb()
+    .prepare(`UPDATE users SET matricula = ?, cuit = ?, phone = ? WHERE id = ?`)
+    .run(matricula, cuit, phone, session.userId);
+
+  revalidatePath("/psicologo/perfil");
+  revalidatePath("/paciente/comprobante");
   return { success: true };
 }
 

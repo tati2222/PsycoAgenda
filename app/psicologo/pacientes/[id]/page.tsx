@@ -8,6 +8,8 @@ import {
   listPaymentsOfPatient,
   listActivitiesOfPatient,
   listMaterialsOf,
+  listObrasSocialesOf,
+  getObraSocialById,
 } from "@/lib/data";
 import {
   upsertMedicalFormAction,
@@ -15,12 +17,14 @@ import {
   createPaymentAction,
   markPaymentPaidAction,
   assignActivityAction,
+  updatePatientObraSocialAction,
 } from "@/lib/actions";
 import Badge from "@/components/Badge";
 import MedicalFormSection from "./MedicalFormSection";
 import ClinicalRecordsSection from "./ClinicalRecordsSection";
 import PaymentsSection from "./PaymentsSection";
 import ActivitiesSection from "./ActivitiesSection";
+import ObraSocialSection from "./ObraSocialSection";
 
 export default async function PatientDetailPage({
   params,
@@ -40,6 +44,10 @@ export default async function PatientDetailPage({
   const payments = listPaymentsOfPatient(patient.id);
   const activities = listActivitiesOfPatient(patient.id);
   const materials = listMaterialsOf(session!.userId);
+  const obrasSociales = listObrasSocialesOf(session!.userId);
+  const obraSocialDelPaciente = patient.obra_social_id
+    ? getObraSocialById(patient.obra_social_id)
+    : undefined;
 
   return (
     <div className="space-y-6">
@@ -81,6 +89,12 @@ export default async function PatientDetailPage({
         />
       </div>
 
+      <ObraSocialSection
+        patient={patient}
+        obrasSociales={obrasSociales}
+        action={updatePatientObraSocialAction}
+      />
+
       <ClinicalRecordsSection
         patientId={patient.id}
         records={records}
@@ -93,6 +107,11 @@ export default async function PatientDetailPage({
         appointments={appointments}
         createAction={createPaymentAction}
         markPaidAction={markPaymentPaidAction}
+        camposObraSocial={
+          patient.modalidad_cobro === "OBRA_SOCIAL_DIRECTO" && obraSocialDelPaciente
+            ? obraSocialDelPaciente.campos
+            : null
+        }
       />
 
       <ActivitiesSection

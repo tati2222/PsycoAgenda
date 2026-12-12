@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Badge from "@/components/Badge";
 import type { AppointmentRow, PaymentRow } from "@/lib/types";
+import { parseCampos } from "@/lib/obraSocial";
 
 type ActionResult = { error?: string; success?: boolean } | void;
 
@@ -12,13 +13,17 @@ export default function PaymentsSection({
   appointments,
   createAction,
   markPaidAction,
+  camposObraSocial,
 }: {
   patientId: string;
   payments: PaymentRow[];
   appointments: AppointmentRow[];
   createAction: (formData: FormData) => Promise<ActionResult>;
   markPaidAction: (paymentId: string) => Promise<void>;
+  /** JSON de los campos que pide la obra social de este paciente, o null si es particular. */
+  camposObraSocial?: string | null;
 }) {
+  const campos = camposObraSocial ? parseCampos(camposObraSocial) : [];
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -69,6 +74,13 @@ export default function PaymentsSection({
               ))}
             </select>
           </div>
+          {campos.length > 0 &&
+            campos.map((campo) => (
+              <div key={campo.key}>
+                <label className="label">{campo.label}</label>
+                <input name={`campo_${campo.key}`} className="input" />
+              </div>
+            ))}
           {error && (
             <p className="md:col-span-3 text-sm text-red-600">{error}</p>
           )}

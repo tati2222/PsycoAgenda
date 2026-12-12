@@ -10,6 +10,9 @@ const ITEMS = [
   { href: "/psicologo/materiales", label: "Material educativo", icon: "📚" },
   { href: "/psicologo/whatsapp", label: "WhatsApp", icon: "💬" },
   { href: "/psicologo/ingreso", label: "Control de ingreso", icon: "🎫" },
+  { href: "/psicologo/obras-sociales", label: "Obras sociales", icon: "🏥" },
+  { href: "/psicologo/facturacion", label: "Facturación OS", icon: "🧾" },
+  { href: "/psicologo/perfil", label: "Mi perfil", icon: "⚙️" },
 ];
 
 export default function NavLinks() {

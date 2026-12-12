@@ -28,6 +28,8 @@ async function main() {
     DELETE FROM payments;
     DELETE FROM appointments;
     DELETE FROM materials;
+    UPDATE users SET obra_social_id = NULL;
+    DELETE FROM obras_sociales;
     DELETE FROM users;
   `);
 
@@ -35,9 +37,21 @@ async function main() {
 
   const psicologaId = newId("user_");
   db.prepare(
-    `INSERT INTO users (id, email, password_hash, name, phone, role, created_at)
-     VALUES (?, 'psicologa@demo.com', ?, 'Lic. Martina Gómez', '+5491100000000', 'PSICOLOGO', ?)`
+    `INSERT INTO users (id, email, password_hash, name, phone, role, matricula, cuit, created_at)
+     VALUES (?, 'psicologa@demo.com', ?, 'Lic. Martina Gómez', '+5491100000000', 'PSICOLOGO', 'MP 45678', '27-12345678-3', ?)`
   ).run(psicologaId, passwordHash, nowIso());
+
+  console.log("Creando obra social de ejemplo (OSDE)...");
+  const osdeId = newId("os_");
+  db.prepare(
+    `INSERT INTO obras_sociales (id, psicologo_id, nombre, campos, created_at)
+     VALUES (?, ?, 'OSDE', ?, ?)`
+  ).run(
+    osdeId,
+    psicologaId,
+    JSON.stringify([{ key: "token", label: "Token / código de autorización" }]),
+    nowIso()
+  );
 
   const pacientes = [
     { name: "Juan Rodríguez", email: "paciente@demo.com", phone: "+5491122334455" },
@@ -58,6 +72,17 @@ async function main() {
   const juanId = pacienteIds["paciente@demo.com"];
   const luciaId = pacienteIds["lucia@demo.com"];
   const martinId = pacienteIds["martin@demo.com"];
+
+  // Lucía: particular, pero con obra social cargada para que el comprobante
+  // le muestre los datos que necesita para pedir el reintegro ella misma.
+  db.prepare(
+    `UPDATE users SET obra_social_id = ?, obra_social_numero_afiliado = ?, modalidad_cobro = 'PARTICULAR' WHERE id = ?`
+  ).run(osdeId, "123456789", luciaId);
+
+  // Martín: factura directo a la obra social (OSDE pide un token por sesión).
+  db.prepare(
+    `UPDATE users SET obra_social_id = ?, obra_social_numero_afiliado = ?, modalidad_cobro = 'OBRA_SOCIAL_DIRECTO' WHERE id = ?`
+  ).run(osdeId, "987654321", martinId);
 
   console.log("Creando turnos...");
   const appt1 = newId("appt_");
@@ -131,8 +156,8 @@ async function main() {
   const demoCode = generateVerificationCode();
   const pay4Id = newId("pay_");
   db.prepare(
-    `INSERT INTO payments (id, patient_id, appointment_id, amount, status, due_date, paid_at, method, verification_code, created_at)
-     VALUES (?, ?, ?, 15000, 'PAGADO', ?, ?, 'whatsapp_link', ?, ?)`
+    `INSERT INTO payments (id, patient_id, appointment_id, amount, status, due_date, paid_at, method, verification_code, obra_social_datos, created_at)
+     VALUES (?, ?, ?, 15000, 'PAGADO', ?, ?, 'whatsapp_link', ?, ?, ?)`
   ).run(
     pay4Id,
     martinId,
@@ -140,6 +165,7 @@ async function main() {
     subHours(new Date(), 1).toISOString(),
     subHours(new Date(), 1).toISOString(),
     demoCode,
+    JSON.stringify({ token: "OSDE-TK-55214" }),
     nowIso()
   );
 
@@ -229,6 +255,9 @@ async function main() {
   console.log("");
   console.log(`Para probar "Control de ingreso" (psicólogo), usá este código: ${demoCode}`);
   console.log("(o abrí /paciente/comprobante/" + pay4Id + " logueado como martin@demo.com para ver su QR)");
+  console.log("");
+  console.log("Obras sociales: Martín factura directo a OSDE (ver /psicologo/facturacion).");
+  console.log("Lucía es particular pero tiene obra social cargada (ver su comprobante para el reintegro).");
 }
 
 main().catch((err) => {
