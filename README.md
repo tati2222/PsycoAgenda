@@ -72,19 +72,16 @@ Abrí `http://localhost:3000`.
 
 ### Usuarios de demostración (creados por `npm run db:seed`)
 
-El script crea una psicóloga y tres pacientes de prueba, cada uno con un
-email y una contraseña de demostración. **Como este repositorio es
-público, esos datos de acceso no se publican acá** (cualquiera que lea
-este README podría usarlos para entrar) — los vas a ver impresos en la
-consola cuando corrés `npm run db:seed`, o podés leerlos vos mismo en
-`db/seed.ts`, donde se crean.
+El script crea una psicóloga de prueba (`psicologa@demo.com`) y tres
+pacientes de prueba (`paciente@demo.com`, `lucia@demo.com`,
+`martin@demo.com`). La contraseña de todos **no está escrita en el
+código**: sale de la variable de entorno `DEMO_PASSWORD` (ver
+`.env.example`). Si no la definís, se usa `demo1234` — pensada solo para
+probar en tu propia máquina, nunca para un despliegue en vivo.
 
-> ⚠️ **Antes de usar esta app con pacientes reales**: esa contraseña de
-> demostración está hardcodeada en `db/seed.ts`, que también es parte de
-> este repositorio público. Cambiala ahí (o sacá la carga de usuarios
-> demo del flujo de producción) antes de ir a producción — si no, cualquier
-> persona que lea el código podría iniciar sesión con esas credenciales en
-> la app en vivo.
+En el despliegue en vivo, `DEMO_PASSWORD` está configurada con un valor
+propio (no el de este archivo), así que aunque este repositorio sea
+público, esa contraseña real no queda expuesta en ningún lado del código.
 
 También podés crear tu propio consultorio desde `/registro` (queda vacío, sin
 datos de demo) y cargar pacientes manualmente desde el panel.

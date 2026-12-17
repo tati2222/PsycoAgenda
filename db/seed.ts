@@ -2,9 +2,14 @@
  * Script de datos de demostración.
  * Ejecutar con: npm run db:seed
  *
+ * La contraseña de los usuarios demo se toma de la variable de entorno
+ * DEMO_PASSWORD (si no está definida, se usa "demo1234" solo para
+ * desarrollo local). Así, en el repositorio público nunca queda escrita
+ * la contraseña real que se usa en el despliegue en vivo.
+ *
  * Crea:
- * - 1 psicóloga demo (psicologa@demo.com / demo1234)
- * - 3 pacientes demo (paciente@demo.com es el principal / demo1234)
+ * - 1 psicóloga demo (psicologa@demo.com)
+ * - 3 pacientes demo (paciente@demo.com es el principal)
  * - Turnos pasados y futuros
  * - Pagos pendientes y pagados
  * - Material educativo y actividades asignadas
@@ -33,7 +38,8 @@ async function main() {
     DELETE FROM users;
   `);
 
-  const passwordHash = await bcrypt.hash("demo1234", 10);
+  const demoPassword = process.env.DEMO_PASSWORD || "demo1234";
+  const passwordHash = await bcrypt.hash(demoPassword, 10);
 
   const psicologaId = newId("user_");
   db.prepare(
@@ -250,8 +256,8 @@ async function main() {
 
   console.log("✅ Datos de demo creados correctamente.");
   console.log("");
-  console.log("Psicóloga: psicologa@demo.com / demo1234");
-  console.log("Pacientes: paciente@demo.com, lucia@demo.com, martin@demo.com / demo1234");
+  console.log(`Psicóloga: psicologa@demo.com / ${demoPassword}`);
+  console.log(`Pacientes: paciente@demo.com, lucia@demo.com, martin@demo.com / ${demoPassword}`);
   console.log("");
   console.log(`Para probar "Control de ingreso" (psicólogo), usá este código: ${demoCode}`);
   console.log("(o abrí /paciente/comprobante/" + pay4Id + " logueado como martin@demo.com para ver su QR)");
