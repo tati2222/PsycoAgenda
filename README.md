@@ -72,12 +72,19 @@ Abrí `http://localhost:3000`.
 
 ### Usuarios de demostración (creados por `npm run db:seed`)
 
-| Rol | Email | Contraseña |
-|---|---|---|
-| Psicóloga | `psicologa@demo.com` | `demo1234` |
-| Paciente | `paciente@demo.com` | `demo1234` |
-| Paciente | `lucia@demo.com` | `demo1234` |
-| Paciente | `martin@demo.com` | `demo1234` |
+El script crea una psicóloga y tres pacientes de prueba, cada uno con un
+email y una contraseña de demostración. **Como este repositorio es
+público, esos datos de acceso no se publican acá** (cualquiera que lea
+este README podría usarlos para entrar) — los vas a ver impresos en la
+consola cuando corrés `npm run db:seed`, o podés leerlos vos mismo en
+`db/seed.ts`, donde se crean.
+
+> ⚠️ **Antes de usar esta app con pacientes reales**: esa contraseña de
+> demostración está hardcodeada en `db/seed.ts`, que también es parte de
+> este repositorio público. Cambiala ahí (o sacá la carga de usuarios
+> demo del flujo de producción) antes de ir a producción — si no, cualquier
+> persona que lea el código podría iniciar sesión con esas credenciales en
+> la app en vivo.
 
 También podés crear tu propio consultorio desde `/registro` (queda vacío, sin
 datos de demo) y cargar pacientes manualmente desde el panel.
@@ -85,24 +92,23 @@ datos de demo) y cargar pacientes manualmente desde el panel.
 ### Para probar el flujo de pagos + QR ya mismo
 
 El script de seed deja todo listo para probar sin tener que simular el paso
-del tiempo:
+del tiempo (iniciá sesión con los usuarios de demostración que imprime la
+consola al correr `npm run db:seed`):
 
-- **Juan** (`paciente@demo.com`) tiene un pago **pendiente**: entrá como
-  psicólogo → Pacientes → Juan Rodríguez → Pagos, o directamente abrí el link
-  que se mandó por WhatsApp (lo ves en el panel WhatsApp) para probar el
-  checkout simulado.
-- **Lucía** (`lucia@demo.com`) tiene un turno **virtual ya pagado**: su
-  perfil de paciente ya muestra el link de la videollamada. También tiene
-  obra social (OSDE) cargada aunque es particular, así que su comprobante
-  muestra los datos para pedir el reintegro.
-- **Martín** (`martin@demo.com`) tiene un turno **presencial ya pagado, sin
-  check-in**: la consola de `npm run db:seed` imprime un código de 6
-  caracteres — entrá como psicólogo a **Control de ingreso**
-  (`/psicologo/ingreso`) y escribilo (o mostrá el QR de
-  `/paciente/comprobante/...` en otra pestaña/celular y escanealo con la
-  cámara) para ver el flujo completo. Martín además factura directo a OSDE
-  con un token ya cargado — entrá como psicólogo a **Facturación a obras
-  sociales** (`/psicologo/facturacion`) para verlo.
+- La **psicóloga** tiene un paciente con un pago **pendiente**: Pacientes →
+  ese paciente → Pagos, o directamente abrí el link que se mandó por
+  WhatsApp (lo ves en el panel WhatsApp) para probar el checkout simulado.
+- Otro paciente tiene un turno **virtual ya pagado**: su perfil ya muestra
+  el link de la videollamada. También tiene obra social (OSDE) cargada
+  aunque es particular, así que su comprobante muestra los datos para pedir
+  el reintegro.
+- Un tercer paciente tiene un turno **presencial ya pagado, sin check-in**:
+  la consola de `npm run db:seed` imprime un código de 6 caracteres — entrá
+  como psicóloga a **Control de ingreso** (`/psicologo/ingreso`) y escribilo
+  (o mostrá el QR de `/paciente/comprobante/...` en otra pestaña/celular y
+  escanealo con la cámara) para ver el flujo completo. Ese mismo paciente
+  además factura directo a OSDE con un token ya cargado — entrá a
+  **Facturación a obras sociales** (`/psicologo/facturacion`) para verlo.
 
 ## Estructura del proyecto
 
