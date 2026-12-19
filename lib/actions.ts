@@ -153,7 +153,10 @@ export async function createAppointmentAction(formData: FormData) {
     return { error: "Faltan datos del turno." };
   }
 
-  const start = new Date(`${date}T${time}:00`);
+  // La fecha y hora que carga la psicóloga son hora de Argentina (UTC-3, sin
+  // horario de verano). Sin el "-03:00", el servidor (que corre en UTC) la
+  // guardaría corrida 3 horas.
+  const start = new Date(`${date}T${time}:00-03:00`);
   const end = new Date(start.getTime() + durationMin * 60000);
 
   const db = getDb();
