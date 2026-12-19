@@ -24,9 +24,14 @@ export default function LoginForm({
     });
   }
 
-  function fillDemo(email: string, password: string) {
+  // Completa solo el email de la cuenta de demostración; la contraseña la
+  // escribe la persona (no se publica en el código).
+  function fillDemo(email: string) {
     if (emailRef.current) emailRef.current.value = email;
-    if (passwordRef.current) passwordRef.current.value = password;
+    if (passwordRef.current) {
+      passwordRef.current.value = "";
+      passwordRef.current.focus();
+    }
   }
 
   return (
@@ -38,6 +43,8 @@ export default function LoginForm({
             ref={emailRef}
             name="email"
             type="email"
+            autoCapitalize="none"
+            autoCorrect="off"
             required
             className="input"
             placeholder="vos@consultorio.com"
@@ -68,19 +75,19 @@ export default function LoginForm({
 
       <div className="mt-5 pt-4 border-t border-gray-100">
         <p className="text-xs text-gray-500 mb-2 text-center">
-          Acceso rápido con datos de demostración
+          Demostración: elegí un perfil y escribí la contraseña de demo
         </p>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => fillDemo("psicologa@demo.com", "demo1234")}
+            onClick={() => fillDemo("psicologa@demo.com")}
             className="btn-secondary text-xs"
           >
             Soy psicóloga/o
           </button>
           <button
             type="button"
-            onClick={() => fillDemo("paciente@demo.com", "demo1234")}
+            onClick={() => fillDemo("paciente@demo.com")}
             className="btn-secondary text-xs"
           >
             Soy paciente

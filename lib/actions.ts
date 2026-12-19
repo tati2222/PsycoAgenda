@@ -48,7 +48,9 @@ async function requireRole(role: "PSICOLOGO" | "PACIENTE") {
 // ---------- AUTH ----------
 
 export async function loginAction(formData: FormData) {
-  const email = String(formData.get("email") || "");
+  // El celular suele poner la primera letra en mayúscula o agregar un
+  // espacio al final: normalizamos para que igual coincida.
+  const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
 
   const user = getUserByEmail(email);
